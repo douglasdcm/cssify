@@ -46,6 +46,12 @@ Supported and unsupported cases are documented by tests. If you have a request
 or a contribution for new conversions, include a test that proves the issue and
 solution and send a pull request.
 
+To install the dependencies (Python 3.7+)
+
+  $ python3 -m venv venv
+  $ source venv/bin/activate
+  # pip install -r requirements.txt
+
 To run all unit tests locally::
 
   $ nosetests tests/test_cssify.py
