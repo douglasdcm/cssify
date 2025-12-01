@@ -5,23 +5,23 @@ import sys
 from optparse import OptionParser
 
 sub_regexes = {
-    "tag": "([a-zA-Z][a-zA-Z0-9]{0,10}|\*)",
-    "attribute": "[.a-zA-Z_:][-\w:.]*(\(\))?)",
-    "value": "\s*[\w/:][-/\w\s,:;.]*",
+    "tag": r"([a-zA-Z][a-zA-Z0-9]{0,10}|\*)",
+    "attribute": r"[.a-zA-Z_:][-\w:.]*(\(\))?)",
+    "value": r"\s*[\w/:][-/\w\s,:;.]*",
 }
 
 validation_re = (
     "(?P<node>"
     "("
-    "^id\([\"']?(?P<idvalue>%(value)s)[\"']?\)"  # special case! id(idValue)
+    "^id\\([\"']?(?P<idvalue>%(value)s)[\"']?\\)"  # special case! id(idValue)
     "|"
     "(?P<nav>//?)(?P<tag>%(tag)s)"  # //div
-    "(\[("
+    r"(\[("
     "(?P<matched>(?P<mattr>@?%(attribute)s=[\"'](?P<mvalue>%(value)s))[\"']"  # [@id="bleh"] and [text()="meh"]
     "|"
-    "(?P<contained>contains\((?P<cattr>@?%(attribute)s,\s*[\"'](?P<cvalue>%(value)s)[\"']\))"  # [contains(text(), "bleh")] or [contains(@id, "bleh")]
-    ")\])?"
-    "(\[(?P<nth>\d+)\])?"
+    "(?P<contained>contains\\((?P<cattr>@?%(attribute)s,\\s*[\"'](?P<cvalue>%(value)s)[\"']\\))"  # [contains(text(), "bleh")] or [contains(@id, "bleh")]
+    r")\])?"
+    r"(\[(?P<nth>\d+)\])?"
     ")"
     ")" % sub_regexes
 )
@@ -45,10 +45,10 @@ def cssify(xpath):
     while position < len(xpath):
         node = prog.match(xpath[position:])
         if node is None:
-            raise XpathException("Invalid or unsupported Xpath: %s" % xpath)
-        log("node found: %s" % node)
+            raise XpathException(f"Invalid or unsupported Xpath: {xpath}")
+        log(f"node found: {node}")
         match = node.groupdict()
-        log("broke node down to: %s" % match)
+        log(f"broke node down to: {match}")
 
         if position != 0:
             nav = " " if match["nav"] == "//" else " > "
@@ -58,34 +58,35 @@ def cssify(xpath):
         tag = "" if match["tag"] == "*" else match["tag"] or ""
 
         if match["idvalue"]:
-            attr = "#%s" % match["idvalue"].replace(" ", "#")
+            attr = f"#{match['idvalue'].replace(' ', '#')}"
         elif match["matched"]:
             if match["mattr"] == "@id":
-                attr = "#%s" % match["mvalue"].replace(" ", "#")
+                attr = f"#{match['mvalue'].replace(' ', '#')}" 
             elif match["mattr"] == "@class":
-                attr = ".%s" % match["mvalue"].replace(" ", ".")
+                attr = f".{match['mvalue'].replace(' ', '.')}"
             elif match["mattr"] in ["text()", "."]:
-                attr = ":contains(^%s$)" % match["mvalue"]
+                attr = f":contains(^{match['mvalue']}$)"
             elif match["mattr"]:
                 if match["mvalue"].find(" ") != -1:
-                    match["mvalue"] = '"%s"' % match["mvalue"]
-                attr = "[%s=%s]" % (match["mattr"].replace("@", ""), match["mvalue"])
+                    mvalue = match["mvalue"]
+                    match["mvalue"] = f'"{mvalue}"' 
+                attr = f"[{match['mattr'].replace('@', '')}={match['mvalue']}]"
         elif match["contained"]:
             if match["cattr"].startswith("@"):
-                attr = "[%s*=%s]" % (match["cattr"].replace("@", ""), match["cvalue"])
+                attr = f"[{match['cattr'].replace('@', '')}*={match['cvalue']}]"
             elif match["cattr"] == "text()":
-                attr = ":contains(%s)" % match["cvalue"]
+                attr = f":contains({match['cvalue']})"
         else:
             attr = ""
 
         if match["nth"]:
-            nth = ":nth-of-type(%s)" % match["nth"]
+            nth = f":nth-of-type({match['nth']})"
         else:
             nth = ""
 
         node_css = nav + tag + attr + nth
 
-        log("final node css: %s" % node_css)
+        log(f"final node css: {node_css}")
 
         css += node_css
         position += node.end()
@@ -111,7 +112,7 @@ if __name__ == "__main__":
     if options.verbose:
 
         def log(msg):
-            print(("> %s" % msg))
+            print(f"> {msg}")
 
     else:
 
@@ -121,7 +122,7 @@ if __name__ == "__main__":
     if len(args) != 1:
         parser.error("incorrect number of arguments")
     try:
-        print((cssify(args[0])))
+        print(cssify(args[0]))
     except XpathException as e:
         print(e)
         sys.exit(1)

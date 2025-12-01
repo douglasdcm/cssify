@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import unittest
+
 # import new
 from random import randint
 
@@ -16,6 +17,7 @@ from dotenv import load_dotenv
 from selenium.webdriver.chrome.options import Options
 
 load_dotenv()
+
 
 class CssifyWebTest(unittest.TestCase):
     __test__ = False
@@ -30,23 +32,22 @@ class CssifyWebTest(unittest.TestCase):
 
         self.username = os.environ["SAUCE_USERNAME"]
         self.key = os.environ["SAUCE_ACCESS_KEY"]
-        hub_url = "%s:%s@ondemand.saucelabs.com:80" % (self.username, self.key)
+        hub_url = f"{self.username}:{self.key}@ondemand.saucelabs.com:80"
 
         self.driver = webdriver.Remote(
-            options=Options(),
-            command_executor="http://%s/wd/hub" % hub_url
+            options=Options(), command_executor="http://%s/wd/hub" % hub_url
         )
         self.jobid = self.driver.session_id
         print("Sauce Labs job: https://saucelabs.com/jobs/%s" % self.jobid)
         self.driver.implicitly_wait(30)
 
     def report_test_result(self):
-        base64string = base64.encodestring("%s:%s" % (self.username, self.key))[:-1]
+        base64string = base64.encodestring(f"{self.username}:{self.key}")[:-1]
         result = json.dumps({"passed": sys.exc_info() == (None, None, None)})
         connection = http.client.HTTPConnection("saucelabs.com")
         connection.request(
             "PUT",
-            "/rest/v1/%s/jobs/%s" % (self.username, self.jobid),
+            f"/rest/v1/{self.username}/jobs/{self.jobid}",
             result,
             headers={"Authorization": "Basic %s" % base64string},
         )
@@ -115,12 +116,7 @@ PLATFORMS = [
 classes = {}
 for platform in PLATFORMS:
     d = dict(CssifyWebTest.__dict__)
-    name = "%s_%s_%s_%s" % (
-        CssifyWebTest.__name__,
-        platform["browserName"],
-        platform.get("platform", "ANY"),
-        randint(0, 999),
-    )
+    name = f"{CssifyWebTest.__name__}_{platform['browserName']}_{platform.get('platform', 'ANY')}_{randint(0, 999)}"
     name = name.replace(" ", "").replace(".", "")
     d.update(
         {
