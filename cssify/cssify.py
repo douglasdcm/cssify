@@ -33,14 +33,14 @@ class XpathException(Exception):
     pass
 
 
-def cssify(xpath):
+def cssify(xpath: str):
     """
     Get your XPATHs translated to css automatically! (don't go to crazy on what
     you want to translate, this script is smart but won't do your breakfast).
     """
 
-    css = ""
-    position = 0
+    css: str = ""
+    position: int = 0
 
     while position < len(xpath):
         node = prog.match(xpath[position:])
@@ -50,41 +50,38 @@ def cssify(xpath):
         match = node.groupdict()
         log(f"broke node down to: {match}")
 
+        nav: str = ""
         if position != 0:
             nav = " " if match["nav"] == "//" else " > "
-        else:
-            nav = ""
 
-        tag = "" if match["tag"] == "*" else match["tag"] or ""
+        tag: str = "" if match["tag"] == "*" else match["tag"] or ""
 
+        attr: str = ""
         if match["idvalue"]:
             attr = f"#{match['idvalue'].replace(' ', '#')}"
         elif match["matched"]:
             if match["mattr"] == "@id":
-                attr = f"#{match['mvalue'].replace(' ', '#')}" 
+                attr = f"#{match['mvalue'].replace(' ', '#')}"
             elif match["mattr"] == "@class":
                 attr = f".{match['mvalue'].replace(' ', '.')}"
             elif match["mattr"] in ["text()", "."]:
                 attr = f":contains(^{match['mvalue']}$)"
             elif match["mattr"]:
                 if match["mvalue"].find(" ") != -1:
-                    mvalue = match["mvalue"]
-                    match["mvalue"] = f'"{mvalue}"' 
+                    mvalue: str = match["mvalue"]
+                    match["mvalue"] = f'"{mvalue}"'
                 attr = f"[{match['mattr'].replace('@', '')}={match['mvalue']}]"
         elif match["contained"]:
             if match["cattr"].startswith("@"):
                 attr = f"[{match['cattr'].replace('@', '')}*={match['cvalue']}]"
             elif match["cattr"] == "text()":
                 attr = f":contains({match['cvalue']})"
-        else:
-            attr = ""
 
+        nth: str = ""
         if match["nth"]:
             nth = f":nth-of-type({match['nth']})"
-        else:
-            nth = ""
 
-        node_css = nav + tag + attr + nth
+        node_css: str = nav + tag + attr + nth
 
         log(f"final node css: {node_css}")
 
