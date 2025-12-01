@@ -52,6 +52,10 @@ To install the dependencies (Python 3.7+)
   $ source venv/bin/activate
   # pip install -r requirements.txt
 
+Populate environment variables
+  copy the file .env_template to .env and change the value of the variables.
+  Python-dotenv will get the value and feed the code where necessary 
+
 To run all unit tests locally::
 
   $ nosetests tests/test_cssify.py
